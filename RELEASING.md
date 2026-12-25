@@ -15,6 +15,13 @@
 6. Confirm the publish succeeded: `npm view @qualflare/cypress version` should show the new version,
    and the npm package page should show a "Provenance" badge.
 
+## The component list
+
+The release workflow writes a list of the libraries that ship with the version. Nothing is published
+if that fails. Afterwards it puts the list (`*.cdx.json`) on the GitHub release, and creates that
+release from this version's part of `CHANGELOG.md` if there is none yet. So don't run
+`gh release create` by hand; change the notes with `gh release edit vX.Y.Z --notes-file <file>`.
+
 ## 1.0.0 checklist specifically
 
 Beyond the steps above, before the first `1.0.0`:

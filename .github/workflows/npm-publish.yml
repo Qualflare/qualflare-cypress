@@ -16,8 +16,17 @@ permissions:
   contents: read
 
 jobs:
+  component-list:
+    # The libraries that ship with this version. Nothing is published without the list.
+    uses: Qualflare/.github/.github/workflows/component-list.yml@0b12a76e8c9d3de9339f2edd3c358d55a85375bc # 2026-12-25
+    with:
+      ecosystem: npm
+
   npm-publish:
     name: Publish @qualflare/cypress
+    needs: component-list
+    outputs:
+      published: ${{ steps.publish.outcome }}
     runs-on: ubuntu-latest
     permissions:
       contents: write # create the GitHub Release after the npm publish
@@ -47,6 +56,7 @@ jobs:
       - run: npm test
 
       - name: Publish
+        id: publish
         env:
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
         run: npm publish
@@ -62,3 +72,13 @@ jobs:
           awk -v v="$VERSION" '/^## /{p=($2==v)} p' CHANGELOG.md > release-notes.md
           [ -s release-notes.md ] || echo "Release $GITHUB_REF_NAME" > release-notes.md
           gh release create "$GITHUB_REF_NAME" --title "$GITHUB_REF_NAME" --notes-file release-notes.md --verify-tag
+
+  attach-component-list:
+    needs: [component-list, npm-publish]
+    # Also when a check after the publish failed: the version is out and needs its list.
+    if: ${{ !cancelled() && needs.npm-publish.outputs.published == 'success' }}
+    permissions:
+      contents: write # put the list on the GitHub release
+    uses: Qualflare/.github/.github/workflows/attach-component-list.yml@0b12a76e8c9d3de9339f2edd3c358d55a85375bc # 2026-12-25
+    with:
+      artifact-id: ${{ needs.component-list.outputs.artifact-id }}
