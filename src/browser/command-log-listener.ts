@@ -1,8 +1,8 @@
 import { MAX_STEPS_PER_TEST_ATTEMPT } from '../shared/constants.js';
 import { msToNs } from '../shared/duration.js';
 import { logger } from '../shared/logger.js';
-import type { CaseStatus, Step } from '../shared/types.js';
-import { buildParametersFromConsoleProps } from './console-props.js';
+import type { CaseStatus, CommandStep, Step } from '../shared/types.js';
+import { buildParametersFromConsoleProps, consolePropsDetails } from './console-props.js';
 
 /**
  * The runtime shape of a Cypress command-log entry, as actually observed —
@@ -82,7 +82,28 @@ function describeMessage(message: unknown): string | undefined {
   return trimmed.length > MAX_STEP_MESSAGE_CHARS ? `${trimmed.slice(0, MAX_STEP_MESSAGE_CHARS)}…` : trimmed;
 }
 
+/**
+ * The text these commands put into the page or the browser, so that the plugin
+ * can keep it out of names and errors. The log message of a command given
+ * options ends with them, and `select` then logs nothing else, so what Cypress
+ * shows in the browser console is read too.
+ */
+function enteredText(command: string, message: unknown, consoleProps: unknown): string[] {
+  if (command !== 'type' && command !== 'select' && command !== 'setCookie') return [];
+  const values: unknown[] = [];
+  if (typeof message === 'string') {
+    const text = message.replace(/, (\{[^{}]*:[^{}]*\}|Object\{\d+\})$/, '');
+    values.push(command === 'setCookie' ? text.slice(text.indexOf(', ') + 2) : text);
+  }
+  const details = consolePropsDetails(consoleProps);
+  if (command === 'type') values.push(details?.Typed);
+  if (command === 'select') values.push(...[details?.Selected].flat());
+  return values.filter((value): value is string => typeof value === 'string' && value !== '');
+}
+
 interface StepRecord {
+  command: string;
+  message?: unknown;
   name: string;
   keyword?: string;
   status: CaseStatus;
@@ -174,6 +195,8 @@ export class CommandLogBuffer {
     const name = message ? `${attrs.name} ${message}` : attrs.name;
 
     this.records.push({
+      command: attrs.name,
+      message: attrs.message,
       name,
       keyword: attrs.displayName && attrs.displayName !== attrs.name ? attrs.displayName : undefined,
       status: mapLogState(attrs.state),
@@ -220,11 +243,14 @@ export class CommandLogBuffer {
    * buffer for the next attempt. */
   drain(): Step[] {
     const steps = this.records.map((record) => {
-      const step: Step = {
+      const step: CommandStep = {
+        command: record.command,
         name: record.name,
         status: record.status,
         duration: msToNs(Math.max(0, record.lastSeenAt - record.startedAt)),
       };
+      const entered = enteredText(record.command, record.message, record.consoleProps);
+      if (entered.length > 0) step.entered = entered;
       if (record.keyword) step.keyword = record.keyword;
       if (record.error) step.error = record.error;
       if (record.location) step.location = record.location;

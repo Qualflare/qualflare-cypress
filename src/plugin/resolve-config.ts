@@ -34,6 +34,10 @@ export interface QualflareCypressOptions {
    * file is still caught. */
   runId?: string;
   attachScreenshots?: boolean;
+  /** Send what Cypress commands handled: typed text, command parameters
+   * (request headers and bodies, cookies and the like) and the values in
+   * assertions and errors. Default false. */
+  includeCommandValues?: boolean;
   maxAttachmentBytes?: number;
   maxTotalAttachmentBytes?: number;
   /** Per-video byte cap, checked before upload (via `fs.statSync`, never by
@@ -83,6 +87,7 @@ export interface ResolvedPluginConfig {
   ciPrNumber?: number;
   runId: string;
   attachScreenshots: boolean;
+  includeCommandValues: boolean;
   maxAttachmentBytes: number;
   maxTotalAttachmentBytes: number;
   maxVideoBytes: number;
@@ -204,6 +209,8 @@ export function resolveConfig(
     ciPrNumber,
     runId,
     attachScreenshots: options.attachScreenshots ?? envBool('QUALFLARE_ATTACH_SCREENSHOTS') ?? true,
+    includeCommandValues:
+      options.includeCommandValues ?? envBool('QUALFLARE_INCLUDE_COMMAND_VALUES') ?? false,
     // 5MB per attachment, 10MB per run. These were 1.5MB/750KB while every
     // attachment was base64-inlined into /collect's 10MB body, where they
     // competed with the test results — and since collect merges every shard into

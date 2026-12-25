@@ -1,7 +1,7 @@
 import { msToNs } from '../shared/duration.js';
 import { MAX_ATTEMPTS_PER_CASE, MAX_ATTEMPT_MESSAGE_RUNES } from '../shared/constants.js';
 import { truncateRunes } from '../shared/text.js';
-import type { Attachment, Attempt, CasePriority, CaseStatus, Label, Link, Step } from '../shared/types.js';
+import type { Attachment, Attempt, CasePriority, CaseStatus, CommandStep, Label, Link, Step } from '../shared/types.js';
 import type { ManualStepRecord, TestMetadataSnapshot } from './test-metadata-buffer.js';
 
 /** One attempt of a test — Cypress's built-in retry mechanism re-runs the
@@ -45,6 +45,9 @@ export interface CollapsedResult {
    * adjusted so both sets index correctly into this one array) — ready to
    * assign directly to `Case.steps`. */
   steps?: Step[];
+  /** Text entered during ANY attempt: an abandoned attempt's error can repeat
+   * what its discarded steps typed. */
+  enteredValues?: string[];
   labels?: Label[];
   links?: Link[];
   tags?: string[];
@@ -149,6 +152,9 @@ export function collapseAttempts(attempts: AttemptSnapshot[]): CollapsedResult {
   const isFlaky = retryCount > 0 && final.status === 'passed' && attempts.some((a) => a.status !== 'passed');
   const duration = attempts.reduce((sum, a) => sum + a.duration, 0);
   const attemptHistory = buildAttempts(attempts);
+  const enteredValues = attempts.flatMap((a) =>
+    ((a.steps ?? []) as CommandStep[]).flatMap((step) => step.entered ?? []),
+  );
 
   return {
     status: final.status,
@@ -158,6 +164,7 @@ export function collapseAttempts(attempts: AttemptSnapshot[]): CollapsedResult {
     ...(attemptHistory ? { attempts: attemptHistory } : {}),
     error: final.status === 'passed' ? undefined : final.error,
     steps: combineSteps(final.steps, final.manualSteps),
+    ...(enteredValues.length > 0 ? { enteredValues } : {}),
     labels: final.labels,
     links: final.links,
     tags: final.tags,

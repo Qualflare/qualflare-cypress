@@ -203,4 +203,33 @@ describe('qualflare-cypress against a real cypress run', () => {
     },
     120_000,
   );
+
+  it(
+    'keeps values handled by commands out of the report',
+    async () => {
+      const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'qualflare-cypress-values-'));
+      try {
+        await execa(
+          'npx',
+          ['cypress', 'run', '--browser', 'electron', '--config', 'specPattern=cypress/secrets/*.cy.ts'],
+          { cwd: fixtureDir, env: { ...process.env, QUALFLARE_TEST_OUTPUT_DIR: dir }, reject: false },
+        );
+        const file = fs.readdirSync(dir).find((name) => name.endsWith('.json'));
+        const raw = fs.readFileSync(path.join(dir, file!), 'utf8');
+        const cases = (JSON.parse(raw) as Collect).suites.flatMap((s) => s.cases);
+
+        expect(raw).not.toContain('Planted-Passw0rd!');
+        expect(raw).not.toContain('planted-token-93af');
+        expect(cases.map((c) => c.status)).toEqual(['passed', 'failed', 'failed', 'failed']);
+        expect(raw).not.toMatch(/PlantForce123|PlantSelect9|PlantCookie77/);
+        expect(cases[3]!.error).toContain('login rejected for ••••••, •••••• and ••••••');
+        const steps = cases[0]!.steps!.map((s) => s.name);
+        expect(steps).toContain('get #password');
+        expect(steps).toContain('type');
+      } finally {
+        fs.rmSync(dir, { recursive: true, force: true });
+      }
+    },
+    120_000,
+  );
 });

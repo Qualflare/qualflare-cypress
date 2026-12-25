@@ -289,6 +289,21 @@ export interface Collect {
   ciPrNumber?: number;
 }
 
+/** A command-log step on its way to the plugin, which removes the two extra
+ * fields before the report is written. Never part of the wire contract. */
+export interface CommandStep extends Step {
+  /** The command's name; absent on `qualflare.step()` steps. */
+  command?: string;
+  /** The text a command entered, in full. */
+  entered?: string[];
+}
+
+/** A `Case` on its way to the plugin, which removes `enteredValues`. */
+export interface ReportedCase extends Case {
+  /** Text entered during any attempt of the test. */
+  enteredValues?: string[];
+}
+
 /** The server's success response body for `POST /api/v1/collect` (HTTP 201). */
 export interface CollectResult {
   seq: number;

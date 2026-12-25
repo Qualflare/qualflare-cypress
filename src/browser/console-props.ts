@@ -106,6 +106,28 @@ function describeDomElementLike(el: { tagName: string; id?: string; className?: 
   return `<${tag}${id}${cls}>`;
 }
 
+/** The object holding a command's details, or `undefined` when there is none.
+ * Never throws. */
+export function consolePropsDetails(consoleProps: unknown): Record<string, unknown> | undefined {
+  let resolved: unknown = consoleProps;
+  if (typeof resolved === 'function') {
+    try {
+      resolved = (resolved as () => unknown)();
+    } catch {
+      return undefined;
+    }
+  }
+  if (resolved === null || typeof resolved !== 'object') {
+    return undefined;
+  }
+
+  const outer = resolved as Record<string, unknown>;
+  const nestedProps = outer.props;
+  return nestedProps !== null && typeof nestedProps === 'object' && !Array.isArray(nestedProps)
+    ? (nestedProps as Record<string, unknown>)
+    : outer;
+}
+
 /**
  * Flattens a command's `consoleProps` object into `Parameter[]`, capped at
  * the server's per-step limit.
@@ -136,23 +158,10 @@ function describeDomElementLike(el: { tagName: string; id?: string; className?: 
  * zero-arg function returning one, `undefined`, or something unexpected.
  */
 export function buildParametersFromConsoleProps(consoleProps: unknown): Parameter[] {
-  let resolved: unknown = consoleProps;
-  if (typeof resolved === 'function') {
-    try {
-      resolved = (resolved as () => unknown)();
-    } catch {
-      return [];
-    }
-  }
-  if (resolved === null || typeof resolved !== 'object') {
+  const source = consolePropsDetails(consoleProps);
+  if (!source) {
     return [];
   }
-
-  const outer = resolved as Record<string, unknown>;
-  const nestedProps = outer.props;
-  const source = nestedProps !== null && typeof nestedProps === 'object' && !Array.isArray(nestedProps)
-    ? (nestedProps as Record<string, unknown>)
-    : outer;
 
   const parameters: Parameter[] = [];
   for (const [name, value] of Object.entries(source)) {
