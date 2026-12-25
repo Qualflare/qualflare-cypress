@@ -41,7 +41,15 @@ export function qualflareCypress(
   // Task handlers are always registered — even when disabled — so a
   // cy.task() call from the browser side never errors with "no handler
   // registered for task" just because the plugin is turned off.
-  registerTasks(on, buffer, attachmentConfig, attachmentBudget, pendingAttachments, testPhaseGate);
+  registerTasks(
+    on,
+    buffer,
+    attachmentConfig,
+    attachmentBudget,
+    pendingAttachments,
+    testPhaseGate,
+    resolved.includeCommandValues,
+  );
 
   if (resolved.enabled) {
     registerEvents(on, resolved, buffer, pendingAttachments, testPhaseGate);

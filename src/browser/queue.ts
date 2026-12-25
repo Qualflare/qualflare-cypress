@@ -1,6 +1,6 @@
 import { TASK_REPORT_CASE } from '../shared/constants.js';
 import { msToNs } from '../shared/duration.js';
-import type { Case } from '../shared/types.js';
+import type { ReportedCase } from '../shared/types.js';
 import { collapseAttempts, type AttemptSnapshot } from './case-builder.js';
 
 /**
@@ -24,7 +24,7 @@ export function flushCase(test: Mocha.Test, attempts: AttemptSnapshot[]): void {
   }
 
   const collapsed = collapseAttempts(attempts);
-  const testCase: Case = {
+  const testCase: ReportedCase = {
     id: test.fullTitle(),
     name: test.title,
     className: test.parent?.fullTitle() || undefined,
@@ -36,6 +36,7 @@ export function flushCase(test: Mocha.Test, attempts: AttemptSnapshot[]): void {
     attempts: collapsed.attempts,
     error: collapsed.error,
     steps: collapsed.steps,
+    enteredValues: collapsed.enteredValues,
     // qualflare.* author-facing metadata API calls (labels/links/tags/
     // description/priority/properties from qualflare.label()/link()/tag()/
     // description()/priority()/parameter(); attachments from

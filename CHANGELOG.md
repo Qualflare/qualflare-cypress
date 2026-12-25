@@ -1,5 +1,16 @@
 # Changelog
 
+## Unreleased
+
+### Changed
+
+- **Values handled by Cypress commands are no longer sent by default.** Step names keep the command,
+  the selector and the outcome, but leave out typed text, request, cookie, session and similar
+  messages, and every command parameter. Values quoted in assertions and errors show as `••••••`.
+  Set `includeCommandValues: true` (or `QUALFLARE_INCLUDE_COMMAND_VALUES=true`) to send them as
+  before. Nothing else needs to change. See
+  [What is sent](./README.md#what-is-sent-about-your-commands).
+
 ## 0.7.3
 
 No code change. Re-publishes 0.7.2 under a new version so the release is created

@@ -86,6 +86,42 @@ That's it — suite/test results, retries, and automatic-on-failure screenshots 
 once `qualflare-cli collect` runs. [`examples/basic/`](./examples/basic) has a runnable project
 demonstrating the same flow end to end, including the `qualflare.*` metadata API.
 
+## What is sent about your commands
+
+Each Cypress command becomes a step. Test values are often passwords and tokens, so by default the
+report carries what you need to follow a test, not what went through it:
+
+| Sent | Not sent |
+|---|---|
+| Command names, pass/fail and timing | Command parameters: typed text, request and response headers and bodies, cookies and other details Cypress shows in the browser console |
+| Selectors, paths, aliases and URLs (`get #password`, `visit /login`) | Values in a URL's query or credentials (`?token=••••••`) |
+| Assertions, with their elements and states (`expected **<input>** to be **visible**`) | The values an assertion compares (`to have value **••••••**`) |
+| Errors and their stack lines | The text of `type`, `request`, `setCookie`, `session`, `task`, `exec`, `wrap`, `select`, `log`, custom commands and other commands not listed on the left |
+
+Text your test entered with `type`, `select` or `setCookie` (three characters or more) also shows as
+`••••••` if a selector, an assertion or an error repeats it. Errors from `cy.request`, `cy.exec`,
+`cy.task` and `cy.setCookie` are shortened, so the request or command line is not repeated.
+
+To send everything as Cypress records it, for instance with test data that is not secret:
+
+```ts
+qualflareCypress(on, config, { includeCommandValues: true });
+```
+
+or set `QUALFLARE_INCLUDE_COMMAND_VALUES=true`.
+
+What this does not cover:
+
+- A value your test did not enter with those three commands can still appear if it is part of a
+  selector, a URL path, or an error written by your app or your own code. An unquoted number in an
+  assertion error stays too.
+- `select` with options records the chosen option's value, not its visible text.
+- Screenshots and videos show whatever was on screen.
+- Test titles and everything you pass to `qualflare.*` are sent as written. Use
+  `{ masked: true }` for a secret parameter.
+- To keep a command out of the report altogether, give it `{ log: false }`:
+  `cy.get('#password').type(password, { log: false })`. Its errors can still be reported.
+
 ## Enriching your tests
 
 ```ts

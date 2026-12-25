@@ -1,7 +1,8 @@
 import { MAX_CASES_PER_SUITE, TASK_MARK_TEST_PHASE_STARTED, TASK_REPORT_CASE } from '../shared/constants.js';
 import { logger } from '../shared/logger.js';
-import type { Case } from '../shared/types.js';
+import type { Case, ReportedCase } from '../shared/types.js';
 import { resolveAttachments, type AttachmentBudget, type AttachmentReaderConfig } from './attachment-reader.js';
+import { applyCommandValuePolicy } from './command-values.js';
 import type { PendingAttachmentQueue, TestPhaseGate } from './state.js';
 
 /**
@@ -76,9 +77,11 @@ export function registerTasks(
   attachmentBudget: AttachmentBudget,
   pendingAttachments: PendingAttachmentQueue,
   testPhaseGate: TestPhaseGate,
+  includeCommandValues = false,
 ): void {
   on('task', {
-    async [TASK_REPORT_CASE](testCase: Case): Promise<null> {
+    async [TASK_REPORT_CASE](testCase: ReportedCase): Promise<null> {
+      applyCommandValuePolicy(testCase, includeCommandValues);
       // Merge screenshots captured Node-side during this test (via
       // after:screenshot) with any attachments the browser side already
       // set directly on the Case (e.g. a `qualflare.attachmentFromFile()`
